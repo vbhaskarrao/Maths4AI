@@ -1,0 +1,347 @@
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib import colors
+# A function to create a dataset.
+from sklearn.datasets import make_blobs
+
+# Set a seed so that the results are consistent.
+np.random.seed(3)
+
+import w3_unittest
+
+fig, ax = plt.subplots()
+xmin, xmax = -0.2, 1.4
+x_line = np.arange(xmin, xmax, 0.1)
+# Data points (observations) from two classes.
+ax.scatter(0, 0, color="r")
+ax.scatter(0, 1, color="b")
+ax.scatter(1, 0, color="b")
+ax.scatter(1, 1, color="r")
+ax.set_xlim([xmin, xmax])
+ax.set_ylim([-0.1, 1.1])
+ax.set_xlabel('$x_1$')
+ax.set_ylabel('$x_2$')
+# Example of the lines which can be used as a decision boundary to separate two classes.
+ax.plot(x_line, -1 * x_line + 1.5, color="black")
+ax.plot(x_line, -1 * x_line + 0.5, color="black")
+plt.plot()
+#plt.show()
+
+m = 2000
+samples, labels = make_blobs(n_samples=m, 
+                             centers=([2.5, 3], [6.7, 7.9], [2.1, 7.9], [7.4, 2.8]), 
+                             cluster_std=1.1,
+                             random_state=0)
+labels[(labels == 0) | (labels == 1)] = 1
+labels[(labels == 2) | (labels == 3)] = 0
+X = np.transpose(samples)
+Y = labels.reshape((1, m))
+
+plt.scatter(X[0, :], X[1, :], c=Y, cmap=colors.ListedColormap(['blue', 'red']));
+#plt.show()
+
+print ('The shape of X is: ' + str(X.shape))
+print ('The shape of Y is: ' + str(Y.shape))
+print ('I have m = %d training examples!' % (m))
+
+def sigmoid(z):
+    ### START CODE HERE ### (~ 1 line of code)
+    res = 1 / (1 + np.exp(-z))
+    ### END CODE HERE ###
+    
+    return res
+
+w3_unittest.test_sigmoid(sigmoid)
+
+def layer_sizes(X, Y):
+    """
+    Arguments:
+    X -- input dataset of shape (input size, number of examples)
+    Y -- labels of shape (output size, number of examples)
+    
+    Returns:
+    n_x -- the size of the input layer
+    n_h -- the size of the hidden layer
+    n_y -- the size of the output layer
+    """
+    ### START CODE HERE ### (~ 3 lines of code)
+    # Size of input layer.
+    n_x = X.shape[0]
+    # Size of hidden layer.
+    n_h = 2
+    # Size of output layer.
+    n_y = Y.shape[0]
+    ### END CODE HERE ###
+    return (n_x, n_h, n_y)
+
+(n_x, n_h, n_y) = layer_sizes(X, Y)
+
+w3_unittest.test_layer_sizes(layer_sizes)
+
+def initialize_parameters(n_x, n_h, n_y):
+    """
+    Argument:
+    n_x -- size of the input layer
+    n_h -- size of the hidden layer
+    n_y -- size of the output layer
+    
+    Returns:
+    params -- python dictionary containing your parameters:
+                    W1 -- weight matrix of shape (n_h, n_x)
+                    b1 -- bias vector of shape (n_h, 1)
+                    W2 -- weight matrix of shape (n_y, n_h)
+                    b2 -- bias vector of shape (n_y, 1)
+    """
+    
+    ### START CODE HERE ### (~ 4 lines of code)
+    W1 = np.random.randn(n_h, n_x) * 0.01
+    b1 = np.zeros((n_h, 1))
+    W2 = np.random.randn(n_y, n_h) * 0.01
+    b2 = np.zeros((n_y, 1))
+    ### END CODE HERE ###
+    
+    assert (W1.shape == (n_h, n_x))
+    assert (b1.shape == (n_h, 1))
+    assert (W2.shape == (n_y, n_h))
+    assert (b2.shape == (n_y, 1))
+    
+    parameters = {"W1": W1,
+                  "b1": b1,
+                  "W2": W2,
+                  "b2": b2}
+    
+    return parameters
+
+parameters = initialize_parameters(n_x, n_h, n_y)
+
+w3_unittest.test_initialize_parameters(initialize_parameters)
+
+def forward_propagation(X, parameters):
+    """
+    Argument:
+    X -- input data of size (n_x, m)
+    parameters -- python dictionary containing your parameters (output of initialization function)
+    
+    Returns:
+    A2 -- the sigmoid output of the second activation
+    cache -- python dictionary containing Z1, A1, Z2, A2 
+    (that simplifies the calculations in the back propagation step)
+    """
+    # Retrieve each parameter from the dictionary "parameters".
+    ### START CODE HERE ### (~ 4 lines of code)
+    W1 = parameters["W1"]
+    b1 = parameters["b1"]
+    W2 = parameters["W2"]
+    b2 = parameters["b2"]
+    ### END CODE HERE ###
+    
+    # Implement forward propagation to calculate A2.
+    ### START CODE HERE ### (~ 4 lines of code)
+    Z1 = np.dot(W1, X) + b1
+    A1 = sigmoid(Z1)
+    Z2 = np.dot(W2, A1) + b2
+    A2 = sigmoid(Z2)
+    ### END CODE HERE ###
+    
+    assert(A2.shape == (n_y, X.shape[1]))
+
+    cache = {"Z1": Z1,
+             "A1": A1,
+             "Z2": Z2,
+             "A2": A2}
+    
+    return A2, cache
+
+A2, cache = forward_propagation(X, parameters)  
+w3_unittest.test_forward_propagation(forward_propagation)
+
+def compute_cost(A2, Y):
+    """
+    Computes the cost function as a log loss
+    
+    Arguments:
+    A2 -- The output of the neural network of shape (1, number of examples)
+    Y -- "true" labels vector of shape (1, number of examples)
+    
+    Returns:
+    cost -- log loss
+    
+    """
+    # Number of examples.
+    m = Y.shape[1]
+    
+    ### START CODE HERE ### (~ 2 lines of code)
+    logloss = -Y * np.log(A2) - (1 - Y) * np.log(1 - A2)
+    cost = (1 / m) * np.sum(logloss)
+    ### END CODE HERE ###
+
+    assert(isinstance(cost, float))
+    
+    return cost
+
+w3_unittest.test_compute_cost(compute_cost, A2)
+
+def backward_propagation(parameters, cache, X, Y):
+    """
+    Implements the backward propagation, calculating gradients
+    
+    Arguments:
+    parameters -- python dictionary containing our parameters 
+    cache -- python dictionary containing Z1, A1, Z2, A2
+    X -- input data of shape (n_x, number of examples)
+    Y -- "true" labels vector of shape (n_y, number of examples)
+    
+    Returns:
+    grads -- python dictionary containing gradients with respect to different parameters
+    """
+    m = X.shape[1]
+    
+    # First, retrieve W from the dictionary "parameters".
+    W1 = parameters["W1"]
+    W2 = parameters["W2"]
+    
+    # Retrieve also A1 and A2 from dictionary "cache".
+    A1 = cache["A1"]
+    A2 = cache["A2"]
+    
+    # Backward propagation: calculate partial derivatives denoted as dW1, db1, dW2, db2 for simplicity. 
+    dZ2 = A2 - Y
+    dW2 = 1/m * np.dot(dZ2, A1.T)
+    db2 = 1/m * np.sum(dZ2, axis = 1, keepdims = True)
+    dZ1 = np.dot(W2.T, dZ2) * A1 * (1 - A1)
+    dW1 = 1/m * np.dot(dZ1, X.T)
+    db1 = 1/m * np.sum(dZ1, axis = 1, keepdims = True)
+    
+    grads = {"dW1": dW1,
+             "db1": db1,
+             "dW2": dW2,
+             "db2": db2}
+    
+    return grads
+
+grads = backward_propagation(parameters, cache, X, Y)
+
+print("dW1 = " + str(grads["dW1"]))
+print("db1 = " + str(grads["db1"]))
+print("dW2 = " + str(grads["dW2"]))
+print("db2 = " + str(grads["db2"]))
+
+def update_parameters(parameters, grads, learning_rate=1.2):
+    """
+    Updates parameters using the gradient descent update rule
+    
+    Arguments:
+    parameters -- python dictionary containing parameters 
+    grads -- python dictionary containing gradients
+    learning_rate -- learning rate for gradient descent
+    
+    Returns:
+    parameters -- python dictionary containing updated parameters 
+    """
+    # Retrieve each parameter from the dictionary "parameters".
+    ### START CODE HERE ### (~ 4 lines of code)
+    W1 = parameters["W1"]
+    b1 = parameters["b1"]
+    W2 = parameters["W2"]
+    b2 = parameters["b2"]
+    ### END CODE HERE ###
+    
+    # Retrieve each gradient from the dictionary "grads".
+    ### START CODE HERE ### (~ 4 lines of code)
+    dW1 = grads["dW1"]
+    db1 = grads["db1"]
+    dW2 = grads["dW2"]
+    db2 = grads["db2"]
+    ### END CODE HERE ###
+    
+    # Update rule for each parameter.
+    ### START CODE HERE ### (~ 4 lines of code)
+    W1 = W1 - learning_rate * dW1
+    b1 = b1 - learning_rate * db1
+    W2 = W2 - learning_rate * dW2
+    b2 = b2 - learning_rate * db2
+    ### END CODE HERE ###
+    
+    parameters = {"W1": W1,
+                  "b1": b1,
+                  "W2": W2,
+                  "b2": b2}
+    
+    return parameters
+
+parameters = update_parameters(parameters, grads)
+w3_unittest.test_update_parameters(update_parameters)
+
+def nn_model(X, Y, n_h, num_iterations=10, learning_rate=1.2, print_cost=False):
+    """
+    Arguments:
+    X -- dataset of shape (n_x, number of examples)
+    Y -- labels of shape (n_y, number of examples)
+    num_iterations -- number of iterations in the loop
+    learning_rate -- learning rate parameter for gradient descent
+    print_cost -- if True, print the cost every iteration
+    
+    Returns:
+    parameters -- parameters learnt by the model. They can then be used to predict.
+    """
+    
+    n_x = layer_sizes(X, Y)[0]
+    n_y = layer_sizes(X, Y)[2]
+    
+    # Initialize parameters.
+    ### START CODE HERE ### (~ 1 line of code)
+    parameters = initialize_parameters(n_x, n_h, n_y)
+    ### END CODE HERE ###
+    
+    # Loop.
+    for i in range(0, num_iterations):
+         
+        ### START CODE HERE ### (~ 4 lines of code)
+        # Forward propagation. Inputs: "X, parameters". Outputs: "A2, cache".
+        A2, cache = forward_propagation(X, parameters)
+        
+        # Cost function. Inputs: "A2, Y". Outputs: "cost".
+        cost = compute_cost(A2, Y)
+        
+        # Backpropagation. Inputs: "parameters, cache, X, Y". Outputs: "grads".
+        grads = backward_propagation(parameters, cache, X, Y)
+        
+        # Gradient descent parameter update. Inputs: "parameters, grads, learning_rate". Outputs: "parameters".
+        parameters = update_parameters(parameters, grads, learning_rate)
+        ### END CODE HERE ###
+        
+        # Print the cost every iteration.
+        if print_cost:
+            print ("Cost after iteration %i: %f" %(i, cost))
+
+    return parameters
+
+parameters = nn_model(X, Y, n_h=2, num_iterations=3000, learning_rate=1.2, print_cost=True)
+w3_unittest.test_nn_model(nn_model)
+
+def predict(X, parameters):
+    """
+    Using the learned parameters, predicts a class for each example in X
+    
+    Arguments:
+    parameters -- python dictionary containing your parameters 
+    X -- input data of size (n_x, m)
+    
+    Returns
+    predictions -- vector of predictions of our model (blue: 0 / red: 1)
+    """
+    
+    ### START CODE HERE ### (≈ 2 lines of code)
+    A2, cache = forward_propagation(X, parameters)
+    predictions = (A2 > 0.5)
+    ### END CODE HERE ###
+    
+    return predictions
+
+X_pred = np.array([[2, 8, 2, 8], [2, 8, 8, 2]])
+Y_pred = predict(X_pred, parameters)
+
+print(f"Coordinates (in the columns):\n{X_pred}")
+print(f"Predictions:\n{Y_pred}")
+
+w3_unittest.test_predict(predict, parameters)

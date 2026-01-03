@@ -1,0 +1,22 @@
+# Bytecode and cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Environments and tooling
+.venv/
+.env
+.pytest_cache/
+.mypy_cache/
+.DS_Store
+
+# Archives
+*.zip
+
+# Large generated artifacts
+support_files/expected_cov_mat.npy
+Files/support_files/expected_cov_mat.npy
+
+# Image datasets
+*.jpg
+*.jpeg
